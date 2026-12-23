@@ -1,0 +1,6 @@
+{
+  "name": "مِحور للشبكات | Mihwar Net",
+  "description": "منصة هندسية متكاملة لتخطيط وإدارة مشاريع مزودي الخدمة اللاسلكية وأنظمة الكاميرات الداخلية والخارجية مع خرائط GIS وتحليل خط النظر وفرينل وعرض ثلاثي الأبعاد.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

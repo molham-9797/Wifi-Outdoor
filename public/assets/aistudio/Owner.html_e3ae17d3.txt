@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner</title>
+<style>
+body{font:14px Tahoma,Arial,sans-serif;margin:0;padding:16px;background:#eef2f4;color:#13222d}
+.c{background:#fff;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+input,select,button{font:inherit;padding:7px 10px;border-radius:7px;border:1px solid #c5d0d7}
+button{background:#0d5c7a;color:#fff;border-color:#0d5c7a;cursor:pointer}button.s{background:#fff;color:#0d5c7a}button.d{background:#c62828;border-color:#c62828}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #d3dce2;text-align:start;vertical-align:top}
+#msg{padding:10px;border-radius:8px;margin-bottom:12px;direction:ltr;text-align:start;word-break:break-all}#msg.ok{background:#e8f5e9}#msg.bad{background:#ffebee}
+.t{color:#586a77;font-size:12px}
+/* [MN-RESP] */
+*{box-sizing:border-box}
+body{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+input,select,button{min-height:40px;max-width:100%}
+.r>input,.r>select{flex:1 1 150px;min-width:0}
+.c{overflow-x:auto}
+@media (max-width:700px){
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{border:1px solid #d3dce2;border-radius:8px;margin-bottom:10px;padding:6px}
+  td{border:0;padding:6px 4px}
+  #sh{min-width:100%!important}
+}
+</style></head><body>
+<div class="c" id="lock"><b>مفتاح المالك</b><div class="r"><input id="k" type="password" dir="ltr"><button id="u">دخول</button></div></div>
+<div id="msg" hidden></div>
+<div id="main" hidden>
+<div class="c"><b>إضافة شركة</b>
+<div class="r"><input id="n" placeholder="اسم الشركة"><input id="cd" dir="ltr" placeholder="الرمز (إنكليزي): acme"><input id="sh" dir="ltr" placeholder="رابط ورقة Google Sheets" style="flex:1;min-width:220px"></div>
+<div class="r"><select id="pl"><option value="never">دائم</option><option value="1m">شهر</option><option value="3m">3 أشهر</option><option value="6m">6 أشهر</option><option value="1y">سنة</option></select><button id="add">إضافة وتجهيز</button></div>
+<div class="t" id="em"></div></div>
+<div class="c"><table><thead><tr><th>الشركة</th><th>الاشتراك</th><th>تعديل المدة</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+<script>
+var KEY = '', URL0 = '';
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function api(op, p) { return new Promise(function (res, rej) { google.script.run.withSuccessHandler(function (r) { r && r.ok ? res(r.data) : rej(new Error((r && r.error) || 'خطأ')); }).withFailureHandler(function (e) { rej(e); }).apiOwner(KEY, op, p || {}); }); }
+function say(t, bad) { var m = $('msg'); m.hidden = false; m.textContent = t; m.className = bad ? 'bad' : 'ok'; }
+function fail(e) { say(e.message, 1); }
+var ST = { ok: 'فعّال', warn: 'ينتهي قريباً', expired: 'منتهي (قراءة فقط)', suspended: 'موقوف (قراءة فقط)' };
+function load() {
+  api('list').then(function (d) {
+    URL0 = d.url;
+    $('tb').innerHTML = d.rows.map(function (t) {
+      var s = t.sub, c = esc(t.code);
+      return '<tr><td><b>' + esc(t.name) + '</b><div class="t" dir="ltr">' + c + '</div></td><td>' + ST[s.status] + '<div class="t">' + (s.until ? esc(s.expires) + ' (' + s.days_left + ' يوم)' : 'دائم') + '</div></td>' +
+        '<td><div class="r"><select data-p="' + c + '"><option value="1m">شهر</option><option value="3m">3 أشهر</option><option value="6m">6 أشهر</option><option value="1y">سنة</option><option value="never">دائم</option><option value="date">تاريخ</option></select><input type="date" data-d="' + c + '"><label><input type="checkbox" data-e="' + c + '"> تمديد</label><button data-a="plan" data-c="' + c + '">طبّق</button></div></td>' +
+        '<td><div class="r"><button class="s" data-a="link" data-c="' + c + '">نسخ الرابط</button><button class="s" data-a="susp" data-c="' + c + '" data-on="' + (s.status === 'suspended' ? 0 : 1) + '">' + (s.status === 'suspended' ? 'تشغيل' : 'إيقاف') + '</button><button class="s" data-a="rst" data-c="' + c + '">كلمة سر الأدمن</button><button class="d" data-a="del" data-c="' + c + '">حذف</button></div></td></tr>';
+    }).join('') || '<tr><td colspan="4">لا توجد شركات</td></tr>';
+  }).catch(fail);
+}
+$('u').onclick = function () {
+  KEY = $('k').value;
+  api('info').then(function (i) { $('lock').hidden = true; $('main').hidden = false; $('em').textContent = i.email ? 'الشركة تشارك ورقتها كمحرر مع: ' + i.email : 'تنبيه: شغّل authorizeEmail من المحرر مرة وحدة ليظهر إيميلك هون (الشركة تشارك ورقتها مع حسابك).'; load(); }).catch(fail);
+};
+$('add').onclick = function () {
+  api('add', { name: $('n').value, code: $('cd').value, sheet: $('sh').value, plan: $('pl').value }).then(function (r) {
+    say('تمت الإضافة. الرابط: ' + r.link + (r.admin_password ? '  |  admin / ' + r.admin_password : '  |  الورقة فيها مستخدمون مسبقاً'));
+    $('n').value = $('cd').value = $('sh').value = ''; load();
+  }).catch(fail);
+};
+function copy(t) {
+  var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select();
+  try { document.execCommand('copy'); } catch (e) {} x.remove(); say(t);
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, c = b.dataset.c;
+  if (a === 'link') return copy(URL0 + '?t=' + c);
+  if (a === 'plan') {
+    var q = function (s) { return document.querySelector('[' + s + '="' + c + '"]'); };
+    return api('plan', { code: c, plan: q('data-p').value, date: q('data-d').value, extend: q('data-e').checked }).then(function () { say('تم'); load(); }).catch(fail);
+  }
+  if (a === 'susp') return api('suspend', { code: c, on: b.dataset.on === '1' }).then(function () { say('تم'); load(); }).catch(fail);
+  if (a === 'rst') return api('resetadmin', { code: c }).then(function (r) { say(r.username + ' / ' + r.password); }).catch(fail);
+  if (a === 'del') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'تأكيد الحذف؟'; return; }
+    api('remove', { code: c }).then(function () { say('حُذفت الشركة من النظام (بيانات ورقتها لم تُمس)'); load(); }).catch(fail);
+  }
+});
+</script>
+</body></html>

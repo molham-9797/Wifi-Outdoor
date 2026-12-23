@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07151d">
+<title>توجيه الهوائي</title>
+<!-- MN-AIM-AUTO-V2 -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#07151d;color:#fff;font:clamp(14px,3.6vw,16px)/1.55 Tahoma,Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#map{position:fixed;inset:0;display:none;background:#0d2230}
+body.nc #map{display:block}
+body.nc video,body.nc #cross,body.nc #dot{display:none}
+#cross,#dot{position:fixed;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#cross{width:clamp(56px,16vmin,84px);height:clamp(56px,16vmin,84px);border:3px solid #fff;box-shadow:0 0 0 2px #000}
+#dot{width:clamp(22px,6vmin,32px);height:clamp(22px,6vmin,32px);background:#ffb300;border:3px solid #000;display:none}
+.p{position:fixed;background:rgba(3,14,20,.84);padding:10px 14px;backdrop-filter:blur(3px)}
+#top{top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+#bot{bottom:0;left:0;right:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right));max-height:50dvh;max-height:50vh;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0}
+@supports (height:1dvh){#bot{max-height:50dvh}}
+body.min #bot .body{display:none}
+#say{font-size:clamp(20px,6.2vw,30px);font-weight:700;text-align:center;direction:rtl;line-height:1.35}
+#stage{text-align:center;font-size:.85em;color:#ffcf66;min-height:1.2em}
+.ok #cross{border-color:#3ddc84;border-width:7px}.ok #say{color:#3ddc84}
+body.ok{box-shadow:inset 0 0 0 clamp(6px,2vmin,14px) #3ddc84}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #567;padding:10px;background:#12303f;color:#fff;min-height:44px}
+button{background:#13789f;font-weight:700;cursor:pointer;border-color:#13789f}
+button.s{background:#12303f;border-color:#456}
+button.g{background:#2e7d32;border-color:#2e7d32}
+button:disabled{opacity:.5}
+input,select{width:100%;direction:ltr;font-size:16px}
+label{display:block;color:#cfe0ea;font-size:.85em}
+.r{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.r>*{flex:1 1 140px;min-width:0}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1;padding:8px 4px;font-size:.9em;background:#12303f;border-color:#345}.tabs button.on{background:#13789f;border-color:#13789f}
+small,.sm{color:#b8cbd6;font-size:.82em;display:block;margin-top:4px}
+#info{text-align:center;word-break:break-word}
+.card{background:rgba(19,120,159,.18);border:1px solid #2a5870;border-radius:10px;padding:8px 10px;margin-top:8px}
+.card b{color:#ffcf66}
+.hdl{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hdl button{min-height:34px;padding:2px 12px}
+#logs{margin:6px 0 0;padding:0;list-style:none;font-size:.85em;direction:ltr;text-align:left}
+#logs li{padding:3px 0;border-bottom:1px solid #1d3a4a}
+#arrow{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:clamp(120px,34vmin,200px);height:clamp(120px,34vmin,200px);display:none;pointer-events:none}
+body.nc #arrow{display:block}
+#arrow svg{width:100%;height:100%;filter:drop-shadow(0 0 4px #000)}
+[hidden]{display:none!important}
+/* شاشات عريضة قصيرة (جوال بوضع أفقي) */
+@media (orientation:landscape) and (max-height:540px){
+  #top{right:auto;width:min(46vw,420px);bottom:auto;border-radius:0 0 14px 0}
+  #say{font-size:clamp(16px,4.6vh,24px)}
+  #bot{left:auto;right:0;top:0;bottom:0;width:min(46vw,400px);max-height:none;border-radius:14px 0 0 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+  body.min #bot{top:auto}
+}
+/* شاشات كبيرة (تابلت/حاسوب) */
+@media (min-width:900px){
+  #bot{left:auto;right:16px;bottom:16px;width:420px;border-radius:16px;max-height:calc(100vh - 140px)}
+  #top{left:16px;right:16px;top:12px;border-radius:14px}
+}
+/* [UI3] واجهة HUD */
+:root{--c:#38d6ff;--ln:rgba(56,214,255,.28)}
+body.ok{--c:#3ddc84}
+.p{background:rgba(4,16,24,.78);border:1px solid var(--ln);box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+#top{border-width:0 0 1px;border-radius:0 0 16px 16px}
+#say{text-shadow:0 0 14px rgba(56,214,255,.45)}
+#stage{display:block;width:max-content;max-width:100%;margin:4px auto 0;padding:1px 14px;border:1px solid rgba(255,207,102,.4);border-radius:999px;background:rgba(255,207,102,.08)}
+#stage:empty{display:none}
+#cross{border:0;border-radius:0;box-shadow:none;background:
+ linear-gradient(var(--c),var(--c)) 0 0/34% 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 34%,
+ linear-gradient(var(--c),var(--c)) 100% 0/34% 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 34%,
+ linear-gradient(var(--c),var(--c)) 0 100%/34% 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 34%,
+ linear-gradient(var(--c),var(--c)) 100% 100%/34% 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 34%;
+ background-repeat:no-repeat;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 8px var(--c));animation:aimpu 2s ease-in-out infinite}
+#cross::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--c)}
+@keyframes aimpu{50%{transform:translate(-50%,-50%) scale(1.07)}}
+#arrow::before{content:"";position:absolute;inset:7%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 290deg,rgba(56,214,255,.4));animation:aimsw 3s linear infinite}
+#arrow svg{position:relative}
+@keyframes aimsw{to{transform:rotate(360deg)}}
+button{background:linear-gradient(180deg,#1a8fb8,#0f6d90);border-color:rgba(56,214,255,.5);box-shadow:0 2px 10px rgba(19,120,159,.35);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}
+button.s{background:rgba(18,48,63,.85);border-color:#345;box-shadow:none}
+button.g{background:linear-gradient(180deg,#38a85c,#2e7d32);border-color:#2e7d32}
+input,select{background:rgba(7,21,29,.85);border-color:#2f5568}
+input:focus,select:focus,button:focus-visible{outline:0;border-color:var(--c);box-shadow:0 0 0 3px rgba(56,214,255,.25)}
+.tabs{background:rgba(7,21,29,.6);border-radius:12px;padding:4px}
+.tabs button{border:0;background:transparent;box-shadow:none}
+.tabs button.on{background:linear-gradient(180deg,#1a8fb8,#0f6d90);box-shadow:0 2px 8px rgba(19,120,159,.4)}
+.card{background:linear-gradient(135deg,rgba(19,120,159,.24),rgba(19,120,159,.06));border-color:var(--ln)}
+#logs li{border-bottom:1px solid rgba(56,214,255,.14)}
+#ttl{letter-spacing:.3px;text-shadow:0 0 10px rgba(56,214,255,.35)}
+@media (prefers-reduced-motion:reduce){#cross,#arrow::before{animation:none}button{transition:none}}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div id="map"></div>
+<div id="arrow"><svg viewBox="-100 -100 200 200"><circle r="92" fill="rgba(3,14,20,.55)" stroke="#fff" stroke-width="3"/><text y="-72" text-anchor="middle" fill="#fff" font-size="16">N</text><g id="arw"><polygon points="0,-78 22,10 0,-4 -22,10" fill="#ffb300" stroke="#000" stroke-width="3"/><rect x="-6" y="0" width="12" height="62" fill="#ffb300" stroke="#000" stroke-width="3"/></g></svg></div>
+<div id="cross"></div><div id="dot"></div>
+
+<div class="p" id="top"><div id="say">اضغط «ابدأ»</div><div id="stage"></div><small id="info"></small></div>
+
+<div class="p" id="bot">
+  <div class="hdl"><b id="ttl">توجيه الهوائي</b><button class="s" id="fold" type="button">إخفاء ▾</button></div>
+  <div class="body">
+  <div class="tabs" id="tabs"><button data-m="auto" type="button">تلقائي</button><button data-m="classic" type="button">يدوي (كلاسيكي)</button><button data-m="nc" type="button">بدون بوصلة</button></div>
+  <button id="go" style="width:100%" type="button">ابدأ التوجيه التلقائي</button>
+  <div class="r">
+    <label>ارتفاعك (م)<input id="h1" type="number" step="0.5" inputmode="decimal"></label>
+    <label>ارتفاع الهدف (م)<input id="h2" type="number" step="0.5" inputmode="decimal"></label>
+    <label>التردد (GHz)<input id="fq" type="number" step="0.1" inputmode="decimal"></label>
+  </div>
+  <div class="r" id="tgtRow" hidden><input id="tin" placeholder="إحداثيات الهدف: 35.13, 36.75"><button class="s" id="tset" type="button">تحديد الهدف</button></div>
+  <div class="card" id="bcard" hidden></div>
+  <div id="autoBox">
+    <div class="r"><label>RSSI (اختياري، dBm)<input id="rssi" type="number" step="1" inputmode="numeric" placeholder="-62"></label><label>ملاحظة<input id="note" placeholder="اختياري" style="direction:rtl"></label></div>
+    <div class="r"><button class="g" id="logb" type="button">سجّل القياس الآن</button><button class="s" id="again" type="button">إعادة التوجيه</button></div>
+    <ul id="logs"></ul><small id="logst"></small>
+  </div>
+  <div id="ncBox" hidden>
+    <div class="r"><label>اتجاه الجوال الحالي (°) — اختياري<input id="mh" type="number" step="1" inputmode="numeric" placeholder="0–359"></label></div>
+    <small>بدون بوصلة: اتبع السهم على الخريطة (الشمال للأعلى) ودوّر الجوال/الهوائي يدوياً. أدخل اتجاه الجوال إن عرفته ليحسب لك مقدار الدوران.</small>
+  </div>
+  <div class="r"><input id="mark" placeholder="إحداثيات معلم ظاهر: 35.13, 36.75"></div>
+  <div class="r"><button id="cal" type="button">عاير على المعلم</button><button id="calt" class="s" type="button">عاير على الهدف</button><button id="reset" class="s" type="button">إلغاء المعايرة</button></div>
+  <small>وجّه الدائرة على المعلم ثم اضغط «عاير». أعد المعايرة إذا غيّرت مكانك أو اقتربت من حديد. دقة الحساسات تقريبية — اضبط نهائياً على قوة الإشارة.</small>
+  </div>
+</div>
+
+<script>
+var q = new URLSearchParams(location.hash.slice(1));
+var $ = function (i) { return document.getElementById(i); };
+var R = 6371008.8, D2R = Math.PI / 180, KF = 4 / 3;
+var DECL = 5; /* الانحراف المغناطيسي التقريبي في سوريا، تلغيه المعايرة */
+var TOL_H = 3, TOL_V = 1.5, HOLD_MS = 1200;
+var MODES = ['auto', 'classic', 'nc'];
+var mode = q.get('mode') === 'auto' ? 'auto' : (q.get('mode') === 'manual' || q.get('mode') === 'nc' ? 'nc' : 'classic');
+var target = q.has('tlat') && q.has('tlng') && isFinite(+q.get('tlat')) ? { lat: +q.get('tlat'), lng: +q.get('tlng') } : null;
+var here = q.has('lat') && isFinite(+q.get('lat')) ? { lat: +q.get('lat'), lng: +q.get('lng') } : null;
+var bpt = q.has('bl') && isFinite(+q.get('bl')) ? { lat: +q.get('bl'), lng: +q.get('bg') } : null;
+var bName = q.get('bn') || 'B', bH = q.has('bh') ? +q.get('bh') : 15;
+var via = q.get('via') === '1';
+var gps = null, cal = null, head = null, pitch = null, iosOff = null, ground = null, gkey = '', started = false, timer = null;
+var okSince = 0, locked = false, stageDone = false, logs = [], pend = [], AC = null, wake = null, lmap = null, lmk = {};
+var cur = null; /* آخر حساب */
+
+$('h1').value = q.get('h') || 15;
+$('h2').value = q.get('th') || 20;
+$('fq').value = q.get('freq') || 5.8;
+
+/* ---------- هندسة ---------- */
+function dist(a, b) {
+  var x = Math.sin((b.lat - a.lat) * D2R / 2), y = Math.sin((b.lng - a.lng) * D2R / 2);
+  return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a.lat * D2R) * Math.cos(b.lat * D2R) * y * y));
+}
+function brg(a, b) {
+  var p1 = a.lat * D2R, p2 = b.lat * D2R, dl = (b.lng - a.lng) * D2R;
+  return (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / D2R + 360) % 360;
+}
+function wrap(d) { return ((d % 360) + 540) % 360 - 180; }
+function fx(v, n) { v = +v; return (Math.abs(v) < 0.05 ? 0 : v).toFixed(n === undefined ? 1 : n); }
+function num(id, d) { var v = parseFloat($(id).value); return isFinite(v) ? v : d; }
+/* موقع GPS إذا كان دقيقاً وقريباً من نقطة البرج، وإلا إحداثيات البرج */
+function me() {
+  if (gps && gps.acc < 30 && (!here || dist(gps, here) < 300)) return gps;
+  return here || gps;
+}
+function tiltTo(rise, D) { return Math.atan(rise / D) / D2R - D / (2 * KF * R) / D2R; }
+function parseLL(s) {
+  var n = String(s || '').match(/-?\d+(\.\d+)?/g); if (!n || n.length < 2) return null;
+  var a = +n[0], b = +n[1]; if (Math.abs(a) > 90 && Math.abs(b) <= 90) { var x = a; a = b; b = x; }
+  return Math.abs(a) <= 90 && Math.abs(b) <= 180 ? { lat: a, lng: b } : null;
+}
+
+/* ---------- ارتفاع الأرض (Open-Meteo) لنقاط: أنا، الهدف، B ---------- */
+function getGround(m) {
+  if (!target) return;
+  var pts = [m, target].concat(bpt ? [bpt] : []);
+  var key = pts.map(function (a) { return a.lat.toFixed(3) + ',' + a.lng.toFixed(3); }).join('|');
+  if (key === gkey) return;
+  gkey = key; ground = null;
+  fetch('https://api.open-meteo.com/v1/elevation?latitude=' + pts.map(function (a) { return a.lat.toFixed(5); }).join(',') + '&longitude=' + pts.map(function (a) { return a.lng.toFixed(5); }).join(','))
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j && j.elevation && j.elevation.length === pts.length) ground = j.elevation; })
+    .catch(function () { gkey = ''; });
+}
+
+/* ---------- الحساسات ---------- */
+function onOrient(e) {
+  if (e.beta === null || e.beta === undefined) return;
+  var alpha = e.alpha;
+  if (e.webkitCompassHeading !== undefined && e.webkitCompassHeading !== null) {
+    /* آيفون: البوصلة موثوقة والجوال شبه مستوٍ فقط */
+    if (Math.abs(e.beta) < 45 && Math.abs(e.gamma) < 45) iosOff = wrap(360 - e.webkitCompassHeading - e.alpha);
+    if (iosOff === null) { if (mode !== 'nc') $('say').textContent = 'امسك الجوال مستوياً لحظة ثم ارفعه'; return; }
+    alpha += iosOff;
+  } else if (!e.absolute || alpha === null) { onPitchOnly(e); return; }
+  var a = alpha * D2R, b = e.beta * D2R, g = e.gamma * D2R;
+  /* اتجاه الكاميرا الخلفية: شرق، شمال، أعلى */
+  var x = -(Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
+  var y = -(Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
+  var z = -(Math.cos(b) * Math.cos(g));
+  var h = (Math.atan2(x, y) / D2R + 360) % 360, p = Math.asin(Math.max(-1, Math.min(1, z))) / D2R;
+  head = head === null ? h : (head + 0.15 * wrap(h - head) + 360) % 360;
+  pitch = pitch === null ? p : pitch + 0.15 * (p - pitch);
+}
+/* حساسات بدون شمال مطلق: نستفيد من الميل فقط */
+function onPitchOnly(e) {
+  var b = e.beta * D2R, g = (e.gamma || 0) * D2R, p = Math.asin(Math.max(-1, Math.min(1, -(Math.cos(b) * Math.cos(g))))) / D2R;
+  pitch = pitch === null ? p : pitch + 0.15 * (p - pitch);
+}
+
+/* ---------- الحساب والعرض ---------- */
+function calc() {
+  var m = me(); if (!target || !m) return null;
+  var D = dist(m, target); if (D < 30) return { near: true, D: D, m: m };
+  getGround(m);
+  var h1 = num('h1', 15), h2 = num('h2', 20), f = num('fq', 5.8);
+  var rise = (ground ? ground[1] - ground[0] : 0) + h2 - h1;
+  var tilt = tiltTo(rise, D), b = brg(m, target);
+  return { m: m, D: D, b: b, tilt: tilt, f: f, fres: 0.6 * 8.66 * Math.sqrt((D / 1000) / f), hasGround: !!ground };
+}
+var bHtml = '';
+function stageB(c) {
+  var bc = $('bcard');
+  if (!bpt || !target || !c || c.near) { bc.hidden = true; return; }
+  bc.hidden = false;
+  var D = dist(bpt, target), b = brg(bpt, target);
+  var rise = (ground && ground.length === 3 ? ground[1] - ground[2] : 0) + num('h2', 5) - bH, t = D >= 30 ? tiltTo(rise, D) : 0;
+  var html = (via ? 'ثم هوائي <b>' + esc(bName) + '</b> نحو نقطة الانكسار P: ' : 'هوائي <b>' + esc(bName) + '</b>: ') + 'اتجاه <b dir="ltr">' + b.toFixed(1) + '°</b> · ميل <b dir="ltr">' + fx(t) + '°</b> · مسافة <b dir="ltr">' + Math.round(D) + ' م</b> · ارتفاعه ' + bH + ' م' +
+    (stageDone ? ' ✅ انتهى الهوائي الحالي' : '') + '<button class="s" id="swap" type="button" style="margin-top:6px;width:100%">وجّه ' + esc(bName) + ' الآن</button>';
+  if (html === bHtml) return;
+  bHtml = html; bc.innerHTML = html;
+  $('swap').onclick = function () {
+    var oldHere = here || me(), oldH = num('h1', 15), oldName = q.get('an') || 'A';
+    here = { lat: bpt.lat, lng: bpt.lng }; $('h1').value = bH;
+    bpt = oldHere; bName = oldName; bH = oldH; gps = null; gkey = ''; ground = null; stageDone = false; locked = false; okSince = 0; bHtml = '';
+    $('stage').textContent = 'المرحلة 2: وجّه الهوائي الثاني نحو ' + (q.get('tn') || 'الهدف');
+  };
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function beep(f, ms) {
+  try {
+    if (!AC) return; var o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.value = f; g.gain.value = 0.2; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + ms / 1000);
+  } catch (e) {}
+}
+function realHead() { return head === null ? null : (head + (cal === null ? DECL : cal) + 360) % 360; }
+
+function draw() {
+  var c = cur = calc();
+  if (!target) { $('say').textContent = 'حدّد الهدف: افتح الصفحة من زر «توجيه بالجوال» أو أدخل إحداثياته'; $('tgtRow').hidden = false; return; }
+  if (!c) { $('say').textContent = 'بانتظار الموقع…'; return; }
+  if (c.near) { $('say').textContent = 'أنت قريب جداً من الهدف'; return; }
+  stageB(c);
+  var tn = q.get('tn') || 'الهدف';
+  var base = tn + ' | ' + (c.D / 1000).toFixed(2) + ' كم | اتجاه ' + c.b.toFixed(1) + '° | ميل ' + fx(c.tilt) + '° | فرينل 60% ≈ ' + c.fres.toFixed(1) + ' م' + (c.hasGround ? '' : ' | بدون ارتفاع الأرض') + (gps ? ' | GPS ±' + Math.round(gps.acc) + ' م' : '');
+  if (mode === 'nc') return drawNC(c, base);
+  if (head === null) return;
+  var real = realHead(), dh = wrap(c.b - real), dv = c.tilt - (pitch || 0);
+  var ok = Math.abs(dh) <= TOL_H && Math.abs(dv) <= TOL_V, msg = [];
+  if (Math.abs(dh) > TOL_H) msg.push((dh > 0 ? 'يمين ' : 'يسار ') + Math.abs(dh).toFixed(0) + '°');
+  if (Math.abs(dv) > TOL_V) msg.push((dv > 0 ? 'ارفع ' : 'اخفض ') + Math.abs(dv).toFixed(1) + '°');
+  var now = Date.now(), near = Math.abs(dh) <= TOL_H * 1.6 && Math.abs(dv) <= TOL_V * 1.6;
+  if (mode === 'auto') {
+    if (ok) { if (!okSince) okSince = now; } else okSince = 0;
+    if (!locked && ok && now - okSince >= HOLD_MS) {
+      locked = true; if (navigator.vibrate) navigator.vibrate([250, 100, 250]); beep(880, 180); setTimeout(function () { beep(1320, 260); }, 220);
+      doLog(true, real, pitch || 0); stageDone = true;
+    }
+    if (locked && !near) { locked = false; okSince = 0; }
+    $('say').textContent = locked ? 'ممتاز، ثبّت الهوائي الآن' : (ok ? 'ثبّت الجوال… ' + Math.max(0, ((HOLD_MS - (now - okSince)) / 1000)).toFixed(1) + ' ث' : msg.join(' ، '));
+    setOk(locked || ok);
+  } else {
+    $('say').textContent = ok ? 'ممتاز، ثبّت ثم اضبط على الإشارة' : msg.join(' ، ');
+    setOk(ok);
+    if (ok && !locked && navigator.vibrate) navigator.vibrate(300);
+    locked = ok;
+  }
+  var px = Math.min(innerWidth, innerHeight) / 50, dot = $('dot'), lim = function (v, n) { return Math.max(-n, Math.min(n, v)); };
+  dot.style.display = 'block';
+  dot.style.marginLeft = lim(dh * px, innerWidth / 2 - 20) + 'px';
+  dot.style.marginTop = lim(-dv * px, innerHeight / 3) + 'px';
+  $('info').textContent = base + ' | ' + (cal === null ? 'غير معاير' : 'معاير');
+}
+function setOk(ok) {
+  var was = document.body.classList.contains('ok');
+  document.body.classList.toggle('ok', !!ok);
+  if (ok && !was && navigator.vibrate) { try { navigator.vibrate([60, 40, 60]); } catch (e) {} }
+}
+
+/* ---------- وضع بدون بوصلة ---------- */
+function drawNC(c, base) {
+  $('arw').setAttribute('transform', 'rotate(' + c.b.toFixed(1) + ')');
+  var mh = parseFloat($('mh').value), s = 'اتجه ' + c.b.toFixed(0) + '° عن الشمال · ميل ' + fx(c.tilt) + '°';
+  if (isFinite(mh)) { var d = wrap(c.b - mh); s = (Math.abs(d) <= TOL_H ? 'الاتجاه صحيح ✓' : (d > 0 ? 'دوّر يميناً ' : 'دوّر يساراً ') + Math.abs(d).toFixed(0) + '°'); }
+  if (pitch !== null) { var dv = c.tilt - pitch; s += ' · ' + (Math.abs(dv) <= TOL_V ? 'الميل صحيح ✓' : (dv > 0 ? 'ارفع ' : 'اخفض ') + Math.abs(dv).toFixed(1) + '°'); }
+  $('say').textContent = s; $('info').textContent = base;
+  updateMap(c);
+}
+function loadLeaflet(cb) {
+  if (window.L) return cb();
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = cb; s.onerror = function () { $('map').style.display = 'none'; }; document.head.appendChild(s);
+}
+function updateMap(c) {
+  if (!window.L) return loadLeaflet(function () { updateMap(c); });
+  if (!lmap) {
+    lmap = L.map('map', { zoomControl: false, attributionControl: false }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(lmap);
+    lmk.me = L.circleMarker([c.m.lat, c.m.lng], { radius: 8, color: '#fff', fillColor: '#13789f', fillOpacity: 1 }).addTo(lmap);
+    lmk.t = L.circleMarker([target.lat, target.lng], { radius: 9, color: '#fff', fillColor: '#ffb300', fillOpacity: 1 }).addTo(lmap);
+    lmk.ln = L.polyline([[c.m.lat, c.m.lng], [target.lat, target.lng]], { color: '#ffb300', weight: 4, dashArray: '8 6' }).addTo(lmap);
+    lmap.fitBounds([[c.m.lat, c.m.lng], [target.lat, target.lng]], { padding: [60, 60] });
+  } else {
+    lmk.me.setLatLng([c.m.lat, c.m.lng]); lmk.ln.setLatLngs([[c.m.lat, c.m.lng], [target.lat, target.lng]]);
+  }
+}
+
+/* ---------- تسجيل القياسات ---------- */
+function fmtT() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+function paintLogs() {
+  $('logs').innerHTML = logs.slice(-5).reverse().map(function (l) {
+    return '<li>' + (l.sent ? '✓' : (l.err ? '✗' : '…')) + ' ' + l.t + ' · az ' + l.az + '° · tilt ' + l.tilt + '°' + (l.rssi !== '' ? ' · ' + l.rssi + ' dBm' : '') + (l.auto ? ' · auto' : '') + '</li>';
+  }).join('');
+}
+function sendLog(l) {
+  var s = q.get('s'), x = q.get('x'), t = q.get('t');
+  if (!s || !x || !t) { l.err = 1; $('logst').textContent = 'القياس محفوظ على هذه الصفحة فقط (الرابط لا يحمل جلسة تسجيل). افتح الرابط من النظام بحساب مهندس.'; paintLogs(); return; }
+  var u = x + '?op=aimlog&t=' + encodeURIComponent(t) + '&s=' + encodeURIComponent(s) + '&tid=' + encodeURIComponent(q.get('tid') || '') + '&gid=' + encodeURIComponent(q.get('gid') || q.get('tn') || '') +
+    '&az=' + l.az + '&tilt=' + l.tilt + '&rssi=' + encodeURIComponent(l.rssi) + '&note=' + encodeURIComponent(l.note || '');
+  fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+    if (j && j.ok) { l.sent = 1; l.err = 0; $('logst').textContent = 'تم إرسال القياس إلى النظام'; }
+    else { l.err = 1; $('logst').textContent = 'رفض الخادم القياس: ' + ((j && j.error) === 'expired' ? 'انتهت جلسة التوجيه، أعد فتح الرابط من النظام' : ((j && j.error) || '')); }
+    paintLogs();
+  }).catch(function () { l.err = 1; l.retry = 1; $('logst').textContent = 'تعذّر الإرسال — سيُعاد عند عودة الاتصال'; paintLogs(); });
+}
+function doLog(auto, az, tilt) {
+  if (az === null || az === undefined) { $('logst').textContent = 'لا توجد قراءة بوصلة بعد'; return; }
+  var l = { t: fmtT(), az: Math.round(az * 10) / 10, tilt: Math.round(tilt * 10) / 10, rssi: $('rssi').value === '' ? '' : Math.round(+$('rssi').value), note: ($('note').value || '') + (auto ? ' [auto]' : ''), auto: auto };
+  logs.push(l); paintLogs(); sendLog(l);
+}
+addEventListener('online', function () { logs.forEach(function (l) { if (l.retry && !l.sent) { l.retry = 0; sendLog(l); } }); });
+
+/* ---------- التشغيل ---------- */
+function setMode(m) {
+  mode = m; locked = false; okSince = 0;
+  document.body.classList.toggle('nc', m === 'nc');
+  Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.m === m); });
+  $('autoBox').hidden = m !== 'auto'; $('ncBox').hidden = m !== 'nc';
+  $('go').textContent = m === 'auto' ? 'ابدأ التوجيه التلقائي' : (m === 'nc' ? 'ابدأ (بدون بوصلة)' : 'ابدأ');
+  $('stage').textContent = m === 'auto' ? (via ? 'المرحلة 1: وجّه هوائيك نحو نقطة الانكسار P' : 'وجّه الهوائي نحو الهدف') : '';
+  $('arrow').style.display = m === 'nc' ? 'block' : 'none';
+  if (started) { if (m === 'nc') stopCam(); else startCam(); }
+  if (m !== 'nc') $('dot').style.display = 'none';
+}
+function stopCam() { var v = $('v'); if (v.srcObject) { v.srcObject.getTracks().forEach(function (t) { t.stop(); }); v.srcObject = null; } }
+function startCam() {
+  if (!navigator.mediaDevices || $('v').srcObject) return;
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) { $('v').srcObject = s; })
+    .catch(function () { $('info').textContent = 'تعذّر فتح الكاميرا'; });
+}
+$('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+$('fold').onclick = function () { var f = document.body.classList.toggle('min'); this.textContent = f ? 'إظهار ▴' : 'إخفاء ▾'; };
+
+$('go').onclick = function () {
+  started = true;
+  try { var A = window.AudioContext || window.webkitAudioContext; if (A && !AC) AC = new A(); if (AC && AC.resume) AC.resume(); } catch (e) {}
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {}); } catch (e) {}
+  var D = window.DeviceOrientationEvent;
+  var perm = D && D.requestPermission ? D.requestPermission() : Promise.resolve('granted');
+  perm.then(function (s) {
+    if (s !== 'granted') throw new Error();
+    addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onOrient);
+    if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientation', onPitchOnly2);
+    $('go').hidden = true;
+    $('say').textContent = 'بانتظار الحساسات والموقع…';
+    setTimeout(function () {
+      if (head === null && mode !== 'nc') $('say').textContent = 'لا توجد قراءة من البوصلة — جرّب تبويب «بدون بوصلة»';
+    }, 6000);
+    if (!timer) timer = setInterval(draw, 100);
+  }).catch(function () {
+    $('say').textContent = 'اسمح بالوصول إلى حساسات الحركة (أو استخدم «بدون بوصلة»)';
+    if (!timer) { $('go').hidden = true; timer = setInterval(draw, 100); }
+  });
+  if (navigator.geolocation) navigator.geolocation.watchPosition(function (p) {
+    gps = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+  }, function () { $('info').textContent = 'تعذّر تحديد الموقع'; }, { enableHighAccuracy: true, maximumAge: 2000 });
+  if (mode !== 'nc') startCam();
+};
+/* على أندرويد: حدث deviceorientation العادي يعطي الميل حتى لو كان الشمال المطلق من حدث آخر */
+function onPitchOnly2(e) { if (e.absolute) return; if (e.beta !== null && e.beta !== undefined && pitch === null) onPitchOnly(e); }
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && started && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+});
+
+$('cal').onclick = function () {
+  var mk = parseLL($('mark').value), m = me();
+  if (!mk || !m || head === null) return alert('اضغط «ابدأ» وأدخل إحداثيات المعلم أولاً');
+  if (dist(m, mk) < 200) return alert('اختر معلماً أبعد من 200 متر');
+  cal = wrap(brg(m, mk) - head);
+};
+$('calt').onclick = function () {
+  var m = me();
+  if (!target || !m || head === null) return alert('اضغط «ابدأ» أولاً');
+  if (dist(m, target) < 200) return alert('الهدف أقرب من 200 متر');
+  if (!confirm('هل الهدف ظاهر أمامك الآن وموجّه عليه الدائرة تماماً؟')) return;
+  cal = wrap(brg(m, target) - head);
+};
+$('reset').onclick = function () { cal = null; };
+$('again').onclick = function () { locked = false; okSince = 0; stageDone = false; document.body.classList.remove('ok'); $('logst').textContent = ''; };
+$('logb').onclick = function () { var r = realHead(); doLog(false, r, pitch || 0); if (navigator.vibrate) navigator.vibrate(60); };
+$('tset').onclick = function () {
+  var t = parseLL($('tin').value); if (!t) return alert('اكتب الرقمين هكذا: 35.13, 36.75');
+  target = t; gkey = ''; $('tgtRow').hidden = true;
+};
+if (!target) $('tgtRow').hidden = false;
+setMode(mode);
+</script>
+</body>
+</html>

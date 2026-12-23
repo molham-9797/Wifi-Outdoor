@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share location</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surf:#fff;--ink:#13222d;--mut:#586a77;--line:#d3dce2;--pri:#0d5c7a;--on:#fff;--ok:#2e7d32;--err:#c62828;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1419;--surf:#12202a;--ink:#e3ecf1;--mut:#93a6b3;--line:#27404e;--pri:#38a8cf;--on:#04212c;--ok:#66bb6a;--err:#ef5350;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:16px}
+main{max-width:440px;margin:0 auto;padding:22px 18px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.top b{font-size:18px;font-weight:600}
+.lang{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit}
+h1{font-size:22px;margin:0 0 8px;font-weight:600;line-height:1.4}
+p{color:var(--mut);line-height:1.8;margin:0 0 20px}
+.big{width:100%;border:0;border-radius:12px;background:var(--pri);color:var(--on);font:inherit;font-weight:600;font-size:17px;padding:16px;cursor:pointer}
+.big:disabled{opacity:.6}
+.box{margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--surf);border:1px solid var(--line);line-height:1.8}
+.box.ok{border-color:var(--ok)}.box.err{border-color:var(--err)}
+.box b{display:block;margin-bottom:2px}
+details{margin-top:22px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+summary{cursor:pointer;font-weight:500}
+details p{margin:10px 0}
+input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);font:inherit;direction:ltr;text-align:left}
+.sec{margin-top:10px;width:100%;border:1px solid var(--pri);background:none;color:var(--pri);border-radius:10px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><b id="org">Wifi outdoor</b><button class="lang" id="lang"></button></div>
+  <h1 id="h"></h1>
+  <p id="p"></p>
+  <button class="big" id="go"></button>
+  <div id="msg" class="box" hidden></div>
+  <details id="man">
+    <summary id="manT"></summary>
+    <p id="manP"></p>
+    <input id="manIn" placeholder="35.1318, 36.7578">
+    <button class="sec" id="manGo"></button>
+  </details>
+</main>
+<script>
+/* عند الاستضافة خارج Google (مثلاً GitHub Pages): ضع هنا رابط الـ Web App الذي ينتهي بـ /exec */
+var EXEC_URL = '';
+/* عند التقديم من Apps Script يُستبدل الرمز التالي تلقائياً */
+var SERVER_TOKEN = '<?= token ?>';
+
+var TOKEN = SERVER_TOKEN.indexOf('<') === 0 ? (new URLSearchParams(location.search).get('k') || '') : SERVER_TOKEN;
+var SERVER_TENANT = '<?= tenant ?>';
+var TENANT = SERVER_TENANT.indexOf('<') === 0 ? (new URLSearchParams(location.search).get('t') || '') : SERVER_TENANT;
+var T = {
+  ar: { h: 'شارك موقعك معنا', p: 'نحتاج موقعك الحالي فقط لنتأكد من إمكانية تركيب الخدمة في مكانك. لن نستخدمه لأي غرض آخر.', go: 'مشاركة موقعي الآن', busy: 'جارٍ تحديد الموقع…', sending: 'جارٍ الإرسال…', done: 'تم إرسال موقعك', doneP: 'شكراً لك. سنتواصل معك قريباً، ويمكنك إغلاق هذه الصفحة.', manT: 'لا يعمل زر الموقع؟ أدخل الإحداثيات يدوياً', manP: 'افتح تطبيق الخرائط، اضغط مطولاً على مكانك، وانسخ الأرقام التي تظهر ثم الصقها هنا.', manGo: 'إرسال الإحداثيات', bad: 'رابط غير صالح', badP: 'هذا الرابط غير صحيح. اطلب رابطاً جديداً من الجهة التي أرسلته.', expired: 'انتهت صلاحية الرابط', expiredP: 'اطلب رابطاً جديداً من الجهة التي أرسلته لك.', denied: 'لم نتمكن من الحصول على موقعك', deniedP: 'تأكد من السماح للمتصفح بالوصول إلى الموقع وتشغيل خدمة الموقع (GPS) ثم حاول مجدداً، أو استخدم الإدخال اليدوي أدناه.', net: 'تعذّر الاتصال', netP: 'تحقق من الإنترنت وحاول مرة أخرى.', coords: 'إحداثيات غير مفهومة', coordsP: 'اكتب الرقمين هكذا: 35.1318, 36.7578', rate: 'محاولات كثيرة', rateP: 'انتظر قليلاً ثم حاول من جديد.' },
+  en: { h: 'Share your location', p: 'We only need your current location to confirm that we can install the service where you are. It is not used for anything else.', go: 'Share my location now', busy: 'Getting your location…', sending: 'Sending…', done: 'Your location was sent', doneP: 'Thank you. We will contact you soon, you can close this page.', manT: 'Location button not working? Enter coordinates manually', manP: 'Open your maps app, long-press your spot, then copy the numbers shown and paste them here.', manGo: 'Send coordinates', bad: 'Invalid link', badP: 'This link is not valid. Ask the sender for a new one.', expired: 'This link has expired', expiredP: 'Ask the sender for a new link.', denied: 'We could not get your location', deniedP: 'Make sure the browser is allowed to use your location and that GPS is on, then try again, or use manual entry below.', net: 'Connection failed', netP: 'Check your internet connection and try again.', coords: 'Coordinates not understood', coordsP: 'Type the two numbers like this: 35.1318, 36.7578', rate: 'Too many attempts', rateP: 'Wait a moment, then try again.' }
+};
+var lang = /^ar/i.test(navigator.language || 'ar') ? 'ar' : 'en', sent = false;
+function $(i) { return document.getElementById(i); }
+function show(kind, title, text) { var m = $('msg'); m.hidden = false; m.className = 'box ' + kind; m.innerHTML = '<b></b><span></span>'; m.firstChild.textContent = title; m.lastChild.textContent = text; }
+function paint() {
+  var t = T[lang]; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $('h').textContent = t.h; $('p').textContent = t.p; $('go').textContent = t.go; $('manT').textContent = t.manT; $('manP').textContent = t.manP; $('manGo').textContent = t.manGo; $('lang').textContent = lang === 'ar' ? 'EN' : 'عربي';
+}
+$('lang').onclick = function () { lang = lang === 'ar' ? 'en' : 'ar'; paint(); $('msg').hidden = true; };
+paint();
+
+function callApi(op, p) {
+  return new Promise(function (res, rej) {
+    var inGas = window.google && google.script && google.script.run && !EXEC_URL;
+    if (inGas) {
+      var r = google.script.run.withSuccessHandler(function (x) { x && x.ok ? res(x.data) : rej(new Error((x && x.error) || 'net')); }).withFailureHandler(function () { rej(new Error('net')); });
+      if (op === 'info') r.apiShareInfo(TOKEN, TENANT); else r.apiShareSubmit(TOKEN, p.lat, p.lng, p.acc, TENANT);
+    } else {
+      var q = '?op=' + op + '&k=' + encodeURIComponent(TOKEN) + '&t=' + encodeURIComponent(TENANT) + (p ? '&lat=' + p.lat + '&lng=' + p.lng + '&acc=' + (p.acc === '' ? '' : p.acc) : '');
+      fetch(EXEC_URL + q).then(function (x) { return x.json(); }).then(function (x) { x.ok ? res(x.data) : rej(new Error(x.error)); }).catch(function () { rej(new Error('net')); });
+    }
+  });
+}
+function fail(e) { var t = T[lang], c = (e && e.message) || 'net'; if (!t[c] || c === 'h' || c === 'p') c = 'net'; if (c === 'invalid') c = 'bad'; show('err', t[c], t[c + 'P']); $('go').disabled = false; $('go').textContent = t.go; }
+function submit(lat, lng, acc) {
+  var t = T[lang]; $('go').disabled = true; $('go').textContent = t.sending;
+  callApi('submit', { lat: lat, lng: lng, acc: acc }).then(function () {
+    sent = true; $('go').hidden = true; $('man').hidden = true; show('ok', t.done, t.doneP);
+  }).catch(function (e) { if (e.message === 'invalid') e = new Error('bad'); fail(e); });
+}
+$('go').onclick = function () {
+  var t = T[lang]; $('msg').hidden = true;
+  if (!navigator.geolocation) { show('err', t.denied, t.deniedP); $('man').open = true; return; }
+  $('go').disabled = true; $('go').textContent = t.busy;
+  navigator.geolocation.getCurrentPosition(function (p) { submit(p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy)); }, function () {
+    $('go').disabled = false; $('go').textContent = t.go; show('err', t.denied, t.deniedP); $('man').open = true;
+  }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+};
+$('manGo').onclick = function () {
+  var t = T[lang], m = $('manIn').value.replace(/,/g, ' ').trim().match(/^(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/);
+  if (!m) return show('err', t.coords, t.coordsP);
+  var a = +m[1], b = +m[2]; if (Math.abs(a) > 90 && Math.abs(b) <= 90) { var x = a; a = b; b = x; }
+  if (Math.abs(a) > 90 || Math.abs(b) > 180) return show('err', t.coords, t.coordsP);
+  submit(a, b, '');
+};
+/* تحقق مبدئي من الرابط */
+if (!/^[a-f0-9]{24}$/.test(TOKEN)) { $('go').disabled = true; $('man').hidden = true; show('err', T[lang].bad, T[lang].badP); }
+else callApi('info').then(function (i) {
+  if (i.org) $('org').textContent = i.org;
+  if (i.expired) { $('go').disabled = true; $('man').hidden = true; show('err', T[lang].expired, T[lang].expiredP); }
+}).catch(function (e) { if (e.message === 'invalid') { $('go').disabled = true; $('man').hidden = true; show('err', T[lang].bad, T[lang].badP); } });
+</script>
+</body>
+</html>
